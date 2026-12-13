@@ -80,8 +80,12 @@ jobs:
         run: |
           anzahl=$(find site -name '*.pdf' | wc -l)
           echo "PDFs erzeugt: $anzahl"
-          # 7 Blaetter, nur Deutsch (Englisch seit 2026-11-21 aus, siehe mkdocs.yml)
-          test "$anzahl" -eq 7 || { echo "FEHLER: 7 PDFs erwartet, gefunden $anzahl"; exit 1; }
+          # Ein PDF je Blatt, nur Deutsch (Englisch seit 2026-11-21 aus, siehe mkdocs.yml).
+          # Die Zahl kommt aus den gebauten Blattseiten, nicht aus einem Literal: das alte
+          # "-eq 7" brach mit Blatt 08/09 die Veroeffentlichung (2026-12-09 bis 12-13).
+          erwartet=$(find site/labs -mindepth 2 -maxdepth 2 -name index.html | wc -l)
+          test "$erwartet" -ge 1 || { echo "FEHLER: keine Blattseiten unter site/labs"; exit 1; }
+          test "$anzahl" -eq "$erwartet" || { echo "FEHLER: $erwartet PDFs erwartet (eins je Blatt), gefunden $anzahl"; exit 1; }
           find site -name '*.pdf' -printf '  %p  %s Byte\n'
 
           # Der Knopf muss auf eine Datei zeigen, die es gibt. Bis 2026-09-24
