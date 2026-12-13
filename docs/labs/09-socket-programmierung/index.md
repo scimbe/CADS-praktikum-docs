@@ -1,4 +1,5 @@
 # 09 · Socket-Programmierung TCP/UDP: messen und optimieren
+[:material-file-pdf-box: Als PDF herunterladen](../../pdf/09-socket-programmierung.pdf){ .md-button }
 
 !!! info "Ihr bekommt lauffähigen Code"
     Zu jedem Experiment gehört ein kleines Python-Programm (Client und Server),

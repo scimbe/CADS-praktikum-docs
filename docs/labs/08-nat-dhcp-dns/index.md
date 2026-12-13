@@ -1,4 +1,5 @@
 # 08 · NAT, DHCP und DNS als Experimente
+[:material-file-pdf-box: Als PDF herunterladen](../../pdf/08-nat-dhcp-dns.pdf){ .md-button }
 
 !!! info "Ihr schreibt hier keinen Code"
     Ihr bekommt einen fertigen Heimrouter (`gw`) in einer Mininet-Topologie
