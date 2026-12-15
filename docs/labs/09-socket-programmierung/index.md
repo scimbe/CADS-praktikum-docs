@@ -73,7 +73,10 @@ liegen anfangs **genau übereinander** (und unter dem Startterminal). Schiebt
 sie gleich nebeneinander, sonst seht ihr nur eines. Ist die Schrift zu klein:
 Menü *Ansicht → Vergrößern* im Terminal. Alle
 Werkzeuge liegen im Verzeichnis der Topologie, in den Knoten-Terminals also
-unter `~/rn-practice/topoP06/`.
+unter `~/rn-practice/topoP06/`. Welches Fenster zu welchem Knoten gehört, zeigt
+nur der Fenstertitel (*Node: h1*), die Eingabezeile lautet in beiden
+`root@…:~/rn-practice/topoP06#`: Ihr arbeitet dort als `root`, auch eure
+Kopien gehören `root`.
 
 | Datei | Aufruf | Zweck |
 |---|---|---|
@@ -124,11 +127,15 @@ h1$ python3 nagle.py client 10.0.0.2 100
   Messwert über *einer* RTT? Hängt die Differenz von der RTT ab?
 - Mitschnitt auf `h2`: Das `h2`-Terminal ist mit dem Server belegt. Startet
   den Server dafür im Hintergrund und den Mitschnitt davor:
-  `python3 nagle.py server &`, dann `tcpdump -n -i h2-eth0 tcp port 9101`,
+  `python3 nagle.py server &`, dann `tcpdump -q -n -i h2-eth0 tcp port 9101`,
   im `h1`-Terminal `python3 nagle.py client 10.0.0.2 10`. Danach
   ++ctrl+c++ für `tcpdump` und `kill %1` für den Server (nicht `pkill`).
   Wann geht das Paket mit den 100 Byte Inhalt ab, und worauf wartet der
   Client? Wann bestätigt der Server das erste Paket?
+  Achtung beim Ablesen: Pakete, die `h2` **sendet**, zeigt `tcpdump` auf
+  `h2-eth0` erst nach der Verzögerung des Engpasses an (eine halbe RTT, bei
+  RTT 50 ms also 25 ms später). Zieht diesen Versatz von der Bestätigungszeit
+  ab. Zieht das Terminal breit, damit die Zeilen nicht umbrechen.
 
 **1b – Ursache.** Der Nagle-Algorithmus hält kleine Segmente zurück, solange
 noch unbestätigte Daten unterwegs sind. Der Empfänger bestätigt wiederum nicht
@@ -150,8 +157,11 @@ Messt beide Varianten bei RTT 2 ms und bei RTT 50 ms.
 | ein `sendall()` | | |
 | `TCP_NODELAY` | | |
 
-- Warum ist der erste Weg trotzdem der bessere? (Hinweis: Mitschnitt, Zahl der
-  Segmente je Anfrage.)
+- Warum ist der erste Weg trotzdem der bessere? (Hinweis: Die Zeiten sind
+  gleich; zählt die Segmente je Anfrage im Mitschnitt. Server im Hintergrund wie
+  in 1a, dann im `h2`-Terminal
+  `tcpdump -l -q -n -i h2-eth0 src 10.0.0.1 and port 9101` und je Variante
+  den Client mit 10 Anfragen starten.)
 
 ## Experiment 2 – Verbindungen: neu, persistent, Pipelining
 
@@ -172,12 +182,15 @@ Stellt RTT 50 ms ein (`./netz.sh 50 10 0`).
 Messt sie und rechnet die Zeit je Anfrage in RTT um.
 
 **2b – Persistente Verbindung.** Öffnet die Verbindung **einmal** vor der
-Schleife und schließt sie danach. Vorhersage: wie viele RTT je Anfrage jetzt?
+Schleife (aber nach `t0`, der Verbindungsaufbau zählt mit) und schließt sie
+danach. Vorhersage: wie viele RTT je Anfrage jetzt?
 Messen.
 
 **2c – Pipelining.** Schickt alle 20 Anfragen **zuerst** (ein einziger
 `sendall()` mit allen Zeilen) und lest danach alle 20 Antworten. Vorhersage der
-Gesamtzeit in RTT, dann messen.
+Gesamtzeit in RTT, dann messen. Liegt die Messung deutlich über der Vorhersage,
+seht euch an, wie der Server seine 20 Antworten abschickt, und denkt an
+Experiment 1.
 
 | Variante | Gesamtzeit (s) | Zeit je Anfrage (ms) | in RTT je Anfrage |
 |---|---|---|---|
@@ -206,13 +219,15 @@ h2$ python3 nachrichten.py server
 h1$ python3 nachrichten.py client 10.0.0.2
 ```
 
-**3a – Messen.** Wie viele der 30 Nachrichten erkennt der Client als gültig?
-Wiederholt die Messung dreimal und bei schnellem Netz
-(`./netz.sh 2 100 0`). Schwankt das Ergebnis?
+**3a – Messen.** Stellt zuerst `./netz.sh 50 10 0` ein. Wie viele der 30
+Nachrichten erkennt der Client als gültig? Wiederholt die Messung dreimal und
+bei schnellem Netz (`./netz.sh 2 100 0`). Schwankt das Ergebnis, und warum
+(nicht)?
 
 **3b – Ursache.** Erklärt mit den Begriffen *Segment*, *MSS* und
 *Bytestrom*, warum ein `recv()` weniger oder mehr als eine Nachricht liefern
-kann. Welche der drei Nachrichtengrößen wird sicher zerteilt, welche
+kann. Der Client liest mit `s.recv(2048)`, also höchstens 2048 Byte je
+Aufruf. Welche der drei Nachrichtengrößen wird sicher zerteilt, welche
 zusammengefasst? Was geschieht mit allen Nachrichten **nach** der ersten
 zerteilten?
 
@@ -226,6 +241,10 @@ des Clients so, dass er
    verlangte Zahl Bytes da ist),
 2. daraus die Länge bestimmt und
 3. genau so viele Bytes für die Nachricht liest.
+
+Zu ersetzen ist im Client die Zeile `daten = s.recv(2048)`. Eine fertige
+Hilfsfunktion zum Vorbild steht in `nagle.py`: `lies(sock, n)`. Bearbeitet die
+Kopie mit `nano`; mehrzeilige Änderungen mit `sed` gehen leicht schief.
 
 Messt erneut: Gültige Nachrichten vorher und nachher? Die Hilfsfunktion
 aus Schritt 1 ist die wichtigste Änderung des ganzen Blatts, ihr braucht sie in
